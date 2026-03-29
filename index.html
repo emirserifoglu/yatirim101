@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yatırım101 | Portföy Yönetimi Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="glass-header">
+            <div class="logo">
+                <span class="logo-icon">📈</span>
+                <h1>Yatırım<span>101</span></h1>
+            </div>
+            <div class="user-badge">
+                <span class="status-dot"></span>
+                Dengeli Profil
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <main class="grid-container">
+            <!-- Profil Kartı -->
+            <section class="card glass-card profile-card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2 style="margin-bottom: 0;">👤 Yatırım Profili</h2>
+                    <button id="editbtnProfile" class="action-btn edit-btn">✏️ Düzenle</button>
+                    <button id="savebtnProfile" class="action-btn save-btn hidden">💾 Kaydet</button>
+                </div>
+                
+                <div class="profile-details" id="profileView">
+                    <div class="detail-item">
+                        <span class="label">Yatırım Ufku</span>
+                        <span class="value" id="viewUfuk">Uzun Vade</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Risk Toleransı</span>
+                        <span class="value" id="viewRisk">Dengeli</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Aylık Birikim</span>
+                        <span class="value highlight" id="viewBirikim">3.000 ₺</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Öncelikli Hedef</span>
+                        <span class="value" id="viewHedef">Servet Büyütme</span>
+                    </div>
+                </div>
+
+                <div class="profile-details hidden" id="profileEdit">
+                    <div class="detail-item edit-item">
+                        <label class="label">Yatırım Ufku</label>
+                        <select id="inputUfuk" class="glass-input">
+                            <option value="Kısa Vade">Kısa Vade (1-3 Yıl)</option>
+                            <option value="Orta Vade">Orta Vade (3-5 Yıl)</option>
+                            <option value="Uzun Vade" selected>Uzun Vade (5+ Yıl)</option>
+                        </select>
+                    </div>
+                    <div class="detail-item edit-item">
+                        <label class="label">Risk Toleransı</label>
+                        <select id="inputRisk" class="glass-input">
+                            <option value="Düşük">Düşük</option>
+                            <option value="Dengeli" selected>Dengeli</option>
+                            <option value="Yüksek">Yüksek</option>
+                        </select>
+                    </div>
+                    <div class="detail-item edit-item">
+                        <label class="label">Aylık Birikim (₺)</label>
+                        <input type="number" id="inputBirikim" class="glass-input highlight-input" value="3000" step="100" min="500">
+                    </div>
+                    <div class="detail-item edit-item">
+                        <label class="label">Öncelikli Hedef</label>
+                        <select id="inputHedef" class="glass-input">
+                            <option value="Enflasyondan Korunma">Enflasyondan Korunma</option>
+                            <option value="Düzenli Gelir">Düzenli Gelir (Temettü)</option>
+                            <option value="Servet Büyütme" selected>Servet Büyütme</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Grafik Kartı -->
+            <section class="card glass-card chart-card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2 style="margin-bottom: 0;">📊 Portföy Dağılımı</h2>
+                </div>
+                
+                <div class="chart-container" id="chartViewContainer" style="height: 250px; transition: height 0.3s ease;">
+                    <canvas id="portfolioChart"></canvas>
+                </div>
+
+                <!-- Edit Mode: Portfolio Allocation -->
+                <div class="portfolio-edit-panel hidden" id="portfolioEditPanel" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div class="portfolio-error hidden" id="portfolioError">Toplam dağılım %100 olmalıdır! (Şu an: <span id="portfolioTotalSum">%100</span>)</div>
+                    
+                    <div class="slider-group">
+                        <label>Hisse Senedi <span class="val-badge" id="valHisse">%45</span></label>
+                        <input type="range" id="rangeHisse" class="custom-slider" min="0" max="100" value="45" step="1">
+                    </div>
+                    
+                    <div class="slider-group">
+                        <label>Tahvil / Bono <span class="val-badge" id="valTahvil">%25</span></label>
+                        <input type="range" id="rangeTahvil" class="custom-slider" min="0" max="100" value="25" step="1">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>Altın <span class="val-badge" id="valAltin">%15</span></label>
+                        <input type="range" id="rangeAltin" class="custom-slider" min="0" max="100" value="15" step="1">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>Döviz / Eurobond <span class="val-badge" id="valDoviz">%10</span></label>
+                        <input type="range" id="rangeDoviz" class="custom-slider" min="0" max="100" value="10" step="1">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>Nakit / Likit <span class="val-badge" id="valNakit">%5</span></label>
+                        <input type="range" id="rangeNakit" class="custom-slider" min="0" max="100" value="5" step="1">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Göstergeler Kartı -->
+            <section class="card glass-card indicators-card">
+                <h2>📉 Yatırım Yaparken İzlenecek Göstergeler</h2>
+                <img src="teknig gösterge ve analiz rehberi.png" alt="Teknik Göstergeler Rehberi" class="section-image">
+                <div class="candle-patterns" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+                    
+                    <div class="pattern-box" style="border-color: rgba(76, 201, 240, 0.3);">
+                        <h4 style="color: #4cc9f0;">📈 1. Hareketli Ortalamalar (Moving Averages)</h4>
+                        <ul>
+                            <li>Belirli bir zaman aralığındaki (örneğin 5, 20, 50, 100, 200 günlük) fiyatların ortalamasını alarak grafiği yumuşatan bir <strong>trend göstergesidir.</strong></li>
+                            <li>Kısa vadeli hareketli ortalamanın, uzun vadeli hareketli ortalamayı <strong>yukarı veya aşağı kesmesi</strong> piyasadaki yükseliş veya düşüş ivmesine (momentumuna) işaret eder.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pattern-box" style="border-color: rgba(247, 37, 133, 0.3);">
+                        <h4 style="color: #f72585;">⚡ 2. RSI (Göreceli Güç Endeksi)</h4>
+                        <ul>
+                            <li>Fiyat dalgalanmalarının boyutunu ve hızını ölçerek hissenin aşırı alım veya aşırı satım bölgesinde olup olmadığını gösteren, <strong>0 ile 100 arasında</strong> değer alan bir momentum osilatörüdür.</li>
+                            <li>Değerin <strong>30'un altına inmesi aşırı satım</strong> (değerinin altında olduğu ve tepki alımı gelebileceği), <strong>70'in üzerine çıkması ise aşırı alım</strong> (aşırı değerlendiği ve satış gelebileceği) bölgesine işaret eder.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pattern-box" style="border-color: rgba(252, 163, 17, 0.3);">
+                        <h4 style="color: #fca311;">🔄 3. MACD</h4>
+                        <ul>
+                            <li>İki farklı üssel hareketli ortalama (genellikle 26 ve 12 periyotluk) arasındaki ilişkiyi çizerek piyasadaki yükseliş veya düşüş trendlerinin <strong>gücünü ölçer.</strong></li>
+                            <li>Ayrıca al-sat tetikleyicisi sunan 9 günlük sinyal çizgisi ile MACD çizgisi arasındaki mesafeyi gösteren bir <strong>histogram</strong> barındırır.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pattern-box" style="border-color: rgba(46, 196, 182, 0.3);">
+                        <h4 style="color: #2ec4b6;">🌊 4. Bollinger Bantları</h4>
+                        <ul>
+                            <li>Basit bir hareketli ortalamanın (genellikle 20 günlük) altına ve üstüne standart sapma (genellikle 2 katı) eklenmesiyle oluşturulan bir <strong>volatilite (dalgalanma) göstergesidir.</strong></li>
+                            <li>Piyasa durgunken bantların <strong>daraldığını</strong>, dalgalanma arttığında ise <strong>ayrışıp genişlediğini</strong> gösterir.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pattern-box" style="border-color: rgba(231, 111, 81, 0.3);">
+                        <h4 style="color: #e76f51;">🎯 5. CCI ve Momentum</h4>
+                        <ul>
+                            <li><strong>CCI:</strong> Fiyatların istatistiksel ortalamasından ne kadar saptığını ölçer. <strong>+100 üzeri aşırı alım</strong> (satış sinyali), <strong>-100 altı aşırı satım</strong> (alım sinyali) bölgesidir.</li>
+                            <li><strong>Momentum:</strong> Belirli periyot içinde fiyatların hangi yönde, miktarda ve şiddette hareket ettiğini ölçer. <strong>100 referans çizgisini yukarı kesmesi AL, aşağı kesmesi SAT</strong> sinyali üretir.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pattern-box" style="border-color: rgba(181, 23, 158, 0.3);">
+                        <h4 style="color: #b5179e;">☁️ 6. VWAP ve Ichimoku Bulutları</h4>
+                        <ul>
+                            <li><strong>VWAP:</strong> Sadece fiyatı değil işlem hacmini de hesaba katarak gün içindeki ortalama işlem fiyatını verir. Kısa vadeli işlemler için <strong>dinamik bir destek/direnç</strong> seviyesi sunar.</li>
+                            <li><strong>Ichimoku:</strong> "Bir bakışta" trend yönünü, destek-direnç seviyelerini ve momentumu ölçer. Fiyatların "Kumo" adı verilen bulutun <strong>üstünde veya altında kalmasına göre</strong> güçlü AL/SAT sinyalleri üretir.</li>
+                        </ul>
+                    </div>
+
+                    <div class="pattern-box full-width" style="grid-column: 1 / -1; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05);">
+                        <h4 style="color: #10b981;">📊 7. Temel Analiz Göstergeleri (F/K, PD/DD, Beta)</h4>
+                        <ul style="margin-bottom: 0;">
+                            <li style="margin-bottom: 0.5rem;"><strong>PD/DD & F/K Oranları:</strong> Teknik analiz dışında, şirketin piyasa değerinin defter değerine oranını gösteren PD/DD ile hisse fiyatının hisse başına kâra bölünmesiyle bulunan F/K oranı, hissenin piyasaya göre <strong>ucuz mu yoksa pahalı mı</strong> olduğunu anlamada kullanılır.</li>
+                            <li><strong>Beta Katsayısı:</strong> Hissenin pazarın genel getirisine karşı ne kadar duyarlı hareket ettiğini gösterir. <strong>Portföy riskini yönetmede</strong> son derece büyük bir öneme sahiptir.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Altın Analiz Kartı -->
+            <section class="card glass-card gold-analysis-card">
+                <h2>🌍 Küresel Piyasalar: Altın (XAUUSD) Analiz Raporu</h2>
+                <img src="altın analiz raporu.png" alt="Altın Analizi" class="section-image">
+                <div class="analysis-content">
+                    <article>
+                        <h3>1. Jeopolitik ve Temel Faktörler</h3>
+                        <p><strong>Güvenli Liman Duyarlılığı:</strong> Altın fiyatlarındaki keskin yükselişleri destekleyen en temel unsur; ABD ile İran arasındaki çatışmaların tırmanması ve Orta Doğu'daki giderek artan istikrarsızlıktır.</p>
+                        <p><strong>Arz Endişeleri:</strong> Özellikle Hürmüz Boğazı'nın abluka riski ve enerji arzında yaşanabilecek muhtemel aksama senaryoları, yatırımcıların belirsizlikten kaçış refleksini tetikleyerek geleneksel bir güvenli liman olan altına yönelik talebi hızla artırmıştır.</p>
+                        <p><strong>Merkez Bankası (Fed) Baskısı:</strong> Bu jeopolitik risklere rağmen, ABD Merkez Bankası'nın (Fed) <strong>"daha uzun süre yüksek faiz"</strong> şeklindeki şahin duruşu, faiz getirisi olmayan bir varlık olan altının orta ve uzun vadeli yatırım değerini baskılayan temel ekonomik zıtlık olarak öne çıkmaktadır.</p>
+                        <p><strong>Kritik Veriler:</strong> Önümüzdeki süreçte piyasa üzerindeki en belirleyici etkiyi <strong>ABD GSYH verileri</strong>, enflasyonun temel göstergesi olan <strong>çekirdek PCE (Kişisel Tüketim Harcamaları)</strong> fiyat endeksi ve Fed yetkililerinin yapacağı olası şahin açıklamalar yaratacaktır.</p>
+                    </article>
+                    
+                    <article>
+                        <h3>2. Teknik Faktörler</h3>
+                        <p><strong>Aşırı Satış ve Toparlanma:</strong> Altın fiyatlarının yakın geçmişte <strong>%19'dan fazla düşüş</strong> göstermesinin ardından piyasada şiddetli aşırı satış koşulları oluşmuştur. Bu durum, piyasa dinamiği gereği kaçınılmaz bir toparlanma (tepki) momentumu yaratmıştır.</p>
+                        <p><strong>Dip Teyidi ve Göstergeler:</strong> Kısa vadeli teknik sinyallere bakıldığında; <strong>RSI</strong> göstergesinin aşırı satış bölgesinden yukarı dönmesi ve günlük <strong>MACD</strong> göstergesinin pozitif kesişim (altın kesişim) vermesi, dip oluşumunu teyit eden başlıca teknik sinyaller olmuştur.</p>
+                        <p><strong>Kritik Direnç ve Satış Baskısı:</strong> Yukarı yönlü hareketleri kısıtlayan en önemli unsur <strong>4550-4600 dolar</strong> aralığındaki güçlü tahkimatlı direnç bölgesidir. Bu majör direnç seviyesinde biriken uzun pozisyonlar ve kar alma emirlerinin yarattığı yoğun satış baskısı, trendin ivmelenmesinin önündeki ana engeldir.</p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Eğitim Kartı -->
+            <section class="card glass-card education-card">
+                <h2>🎓 Eğitim Köşesi: Grafikler Nasıl Okunur?</h2>
+                <img src="Adım Adım Teknik analiz rehberi.png" alt="Teknik Analiz Rehberi" class="section-image">
+                <div class="education-content">
+                    <article>
+                        <h3>1. Temel Amaç ve Grafiğin Dili</h3>
+                        <img src="grafik okuma.png" alt="Grafik Okuma" class="section-image" style="margin-top: 0;">
+                        <p><strong>Geleceği Tahmin Etmenin Anahtarı:</strong> Grafikler geçmiş fiyat hareketlerine ve tekrarlayan davranışlara bakarak gelecekteki trendleri tahmin etmeye yarayan eşsiz bir kılavuzdur.</p>
+                        <p><strong>Piyasa Psikolojisi:</strong> Sadece fiyatı değil; arz, talep, korku, açgözlülük gibi yatırımcı psikolojisini ve volatilitenin görsel bir sunumudur.</p>
+                    </article>
+                    
+                    <article>
+                        <h3>2. Zaman Dilimleri (Periyotlar)</h3>
+                        <img src="teknik analiz.png" alt="Zaman Dilimleri ve Analiz" class="section-image" style="margin-top: 0;">
+                        <p>Grafiğe bakarken seçilen zaman aralığı stratejiyi belirler:</p>
+                        <ul>
+                            <li><strong>Kısa Vade (Gün İçi):</strong> Anlık dalgalanmaları yakalamak için <strong>saatlik / dakikalık</strong> grafiklere bakılır.</li>
+                            <li><strong>Uzun Vade (Yatırımcı):</strong> Günlük fiyat "gürültülerinden" etkilenmemek için <strong>günlük / haftalık</strong> grafikler esastır.</li>
+                        </ul>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>3. Temel Grafik Çeşitleri: Piyasayı Okumanın Yolları</h3>
+                        <img src="temel grafik çeşitleri ve analizi.png" alt="Temel Grafik Çeşitleri" class="section-image" style="margin-top: 0;">
+                        <div class="chart-types">
+                            <div class="type-box">
+                                <h4 style="color: #4cc9f0; margin-bottom: 0.8rem; border-bottom: 1px solid rgba(76, 201, 240, 0.2); padding-bottom: 0.5rem;">📈 Çizgi (Line) Grafikler</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.9rem;">
+                                    <li style="margin-bottom: 0.5rem;">Belirli bir zaman dilimindeki <strong>sadece kapanış fiyatlarını</strong> birleştirerek oluşturulan en temel grafik türüdür.</li>
+                                    <li style="margin-bottom: 0.5rem;">Gün içindeki dalgalanmaları ve en yüksek/en düşük ekstrem fiyatları gizler. Bu nedenle gün içi al-sat yapan <strong>kısa vadeli yatırımcılara yeterli bilgi sunmaz.</strong></li>
+                                    <li>Buna karşın "büyük resmi" görmek isteyen <strong>uzun vadeli yatırımcılar için</strong>, ana trend yönünü (hissenin genel seyrini) anlamak adına oldukça yalın ve çok faydalı bir araçtır.</li>
+                                </ul>
+                            </div>
+                            <div class="type-box">
+                                <h4 style="color: #f72585; margin-bottom: 0.8rem; border-bottom: 1px solid rgba(247, 37, 133, 0.2); padding-bottom: 0.5rem;">📊 Çubuk (Bar) Grafikler</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.9rem;">
+                                    <li style="margin-bottom: 0.5rem;">Tek bir dikine ana çizgi üzerinde <strong>açılış, kapanış, en yüksek ve en düşük</strong> fiyatları barındıran şekilsel bir ifadedir. Detay arayanlar için idealdir.</li>
+                                    <li style="margin-bottom: 0.5rem;">Dik çizginin <strong>sol tarafında kalan çentik</strong>, o periyodun <strong>"açılış fiyatını"</strong> gösterir. O güne piyasa hangi seviyeden başladıysa çentik ordadır.</li>
+                                    <li>Dik çizginin <strong>sağ tarafında yer alan çentik</strong> ise, periyodun <strong>"kapanış fiyatını"</strong> net bir şekilde işaret eder. Yani gün sonu düdüğü çaldığında fiyatın durduğu yerdir.</li>
+                                </ul>
+                            </div>
+                            <div class="type-box">
+                                <h4 style="color: #fca311; margin-bottom: 0.8rem; border-bottom: 1px solid rgba(252, 163, 17, 0.2); padding-bottom: 0.5rem;">🕯️ Mum (Candlestick) Grafikler</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.9rem;">
+                                    <li style="margin-bottom: 0.5rem;">18. yüzyılda Japon tüccarların pirinç ticareti için geliştirdiği asırlık bir yöntemdir. Taşıdığı yüksek veri yoğunluğu sebebiyle günümüzde <strong>en çok tercih edilen ve en popüler grafik türüdür.</strong></li>
+                                    <li style="margin-bottom: 0.5rem;">Mumlar bir <strong>"gövde" (kalın kısım)</strong> ile alt ve üst <strong>"gölgelerden (kuyruklar/iğneler)"</strong> oluşur. Çubuk grafiklerle tamamen aynı 4 temel veriyi (açılış, kapanış, zirve, dip) taşır.</li>
+                                    <li>Ancak içi dolu/koyu gövdeler (düşüş) ve içi boş/renkli gövdeler (yükseliş) görselliği sayesinde <strong>piyasanın yönü ve yatırımcı psikolojisi bir bakışta çok daha kolay anlaşılır.</strong></li>
+                                </ul>
+                            </div>
+                            <div class="type-box">
+                                <h4 style="color: #b5179e; margin-bottom: 0.8rem; border-bottom: 1px solid rgba(181, 23, 158, 0.2); padding-bottom: 0.5rem;">⚙️ Diğer/Alternatif Grafikler</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.9rem;">
+                                    <li style="margin-bottom: 0.5rem;">Piyasayı yorumlamak için bu popüler temel üçlünün yanı sıra farklı uzmanlık gösterimleri de mevcuttur.</li>
+                                    <li><strong>Örneğin: Nokta ve Şekil (Point & Figure) Grafikleri.</strong> Bu özel grafikler klasik türlerin aksine "zaman" kavramından tamamen bağımsızdır. Sadece önemli olan <strong>fiyat hareketlerine</strong> odaklanır, böylelikle küçük gel-gitleri ve piyasa "gürültüsünü" filtreleyerek saf yönü gösterir.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>4. Destek, Direnç ve Trend Kavramları</h3>
+                        <div class="candle-patterns" style="grid-template-columns: 1fr;">
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(76, 201, 240, 0.3);">
+                                <h4 style="color: #4cc9f0;">🚀 Trend Kavramı</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Fiyatların zaman içerisindeki artış, azalış ve durağan eğilimlerinin tümü <strong>genel trend</strong> kavramını oluşturur.</li>
+                                    <li style="margin-bottom: 0.5rem;">Fiyatların genel düzeyi yükselme eğiliminde ise <strong>"yukarı"</strong>, alçalma eğiliminde ise <strong>"aşağı"</strong> ve belli bir aralıkta yön tayin etmekte zorlanarak ilerliyorsa <strong>"yatay"</strong> trend adı verilir.</li>
+                                    <li>Trend kısa aralıklarla ölçülebilecek geçici hareketler değildir; ilgili enstrümanın ekonominin genel dinamikleri ile ilgili <strong>uzun süreçli eğilimidir.</strong></li>
+                                </ul>
+                            </div>
+
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(46, 196, 182, 0.3);">
+                                <h4 style="color: #2ec4b6;">🛡️ Destek (Support)</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">İlgili yatırım enstrümanının <strong>alçalışı esnasında karşılaşacağı engele</strong> destek adı verilir.</li>
+                                    <li>Bu alanlar, fiyatların düşüşe başladığında <strong>durabileceği veya alıcıların devreye girip güçlü tepki verebileceği</strong> dip seviyelerdir. Fiyat o seviyeden destek bularak genelde tekrar yukarı seker.</li>
+                                </ul>
+                            </div>
+
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(231, 111, 81, 0.3);">
+                                <h4 style="color: #e76f51;">🧱 Direnç (Resistance)</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Enstrümanın <strong>yükselişi esnasında takılacağı önemli durak noktalarının</strong> yatay düzlemdeki fiyat konumuna direnç denir.</li>
+                                    <li style="margin-bottom: 0.5rem;">Burası, yükselen bir grafikte fiyatların durmasını veya <strong>geçmekte en çok zorlanabileceği</strong> zirve seviyesidir.</li>
+                                    <li>Geçilemeyen veya geçilmekte zorlanılan bu fiyat seviyeleri, bir bakıma beklentisi bitmiş <strong>yatırımcıların kâr realizasyonu (satış) yaptığı tepeler</strong> olarak da nitelendirilebilir.</li>
+                                </ul>
+                            </div>
+
+                            <div class="pattern-box" style="background: rgba(252, 163, 17, 0.05); border-color: rgba(252, 163, 17, 0.3);">
+                                <h4 style="color: #fca311;">🎯 Önemli Teknik Kurallar</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Destek ve dirençler grafikte kesin bir çizgi değil, sadece bir <strong>bölge veya aralık</strong> olarak değerlendirilmelidir.</li>
+                                    <li>Kendi gelişimi için engel teşkil eden bir seviye kırıldığında fiyat her zaman yeni bir engel arayacaktır. Altın kuralların başında şu gelir: <strong>Kırılan her bir direnç, ileride destek olur; kırılan her bir destek ise, ileride yeni bir direnç olur.</strong> Bu, grafiklerin yeni roller üstlendiği döngüsel bir ritimdir.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>5. Mum Formasyonlarının Sırları: Doji ve Çekiç</h3>
+                        <img src="Teknik Analiz Doji ve Çekiç.png" alt="Doji ve Çekiç Formasyonları" class="section-image" style="margin-top: 0;">
+                        <div class="candle-patterns">
+                            <div class="pattern-box">
+                                <h4>➕ Doji Formasyonu</h4>
+                                <p><strong>Piyasaki Kararsızlık:</strong> Açılış ve kapanış fiyatlarının <strong>aynı (veya neredeyse aynı)</strong> olduğu, alt ve üst gölgeleri bulunan bir mum formasyonudur. Bazen tamamen gölgesiz bir çizgi gibi de görünebilir. Genellikle yatay seyreden piyasalarda ortaya çıkar.</p>
+                                <p><strong>Ne Anlama Gelir?</strong> Bu yapı, piyasada alıcılar ile satıcıların güçlerinin <strong>eşitlendiğini</strong> ve yatırımcıların kararsız kaldığını simgeler.</p>
+                                <ul>
+                                    <li><strong>Diplerde Görülürse:</strong> Satışların karşılandığını, fiyatın <strong>artık daha aşağı düşmek istemediğini</strong> belirtir.</li>
+                                    <li><strong>Tepelerde Görülürse:</strong> Yükseliş gücünün tükendiğini, fiyatın <strong>daha fazla yukarı gitmek istemediğini</strong> ve yaklaşan bir düşüş dalgasının beklentisini yaratır.</li>
+                                </ul>
+                            </div>
+                            <div class="pattern-box">
+                                <h4>🔨 Çekiç (Hammer) Formasyonu</h4>
+                                <p><strong>Görünüm Kuralları:</strong> Şekil itibarıyla çekice benzeyen, <strong>üst gölgesi olmayan</strong> ve çekicin sapını oluşturacak şekilde <strong>uzun bir alt gölgesi</strong> bulunan bir boğa (yükseliş) mumudur. Bir muma "çekiç" denilebilmesi için, sap kısmının (alt gölge) gövdesinin <strong>en az 2 katı uzunluğunda</strong> olması şarttır.</p>
+                                <p><strong>Ne Anlama Gelir?</strong> Açılıştan sonra gelen sert satışların alıcılar tarafından güçlü şekilde karşılandığını ve fiyatın açıkladığı seviyeden bile daha yukarıda kapattığını gösterir. Bu durum olumlu bir <strong>yükseliş (dönüş) sinyali</strong> taşır.</p>
+                                <p><strong>Nerede Aranmalı?</strong> Genellikle düşen trendlerin sonlarında ve dip bölgelerde görülür. Ancak en önemli kural; ardından gelebilecek sahte tepkilerden korunmak için mutlaka bir <strong>teyit mumuna (yeşil/yükseliş mumu)</strong> ihtiyaç duyulmasıdır.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>6. Ayı ve Boğa Piyasası Nedir?</h3>
+                        <img src="Ayı ve Boğa Piyasası Rehberi.png" alt="Ayı ve Boğa Piyasası" class="section-image" style="margin-top: 0;">
+                        <div class="concept-boxes">
+                            <div class="concept-box" style="border-color: rgba(231, 111, 81, 0.3); background: rgba(231, 111, 81, 0.05);">
+                                <strong style="color: #e76f51;">📉 Ayı Piyasası (Bear Market)</strong>
+                                <p>Fiyatların uzun süre düşeceğine inanılan ve piyasaya karamsarlığın (korkunun) hakim olduğu karanlık bir dönemi temsil eder. İşlem hacimleri düşer, azalan talep fiyatları daha da aşağı çeker.</p>
+                                <ul style="margin-top: 0.5rem;">
+                                    <li><strong>%20 Kuralı:</strong> Teknik olarak bir düşüş trendinin resmen "Ayı Piyasası" ilan edilebilmesi için fiyatların <strong>en son gördüğü zirve noktasından itibaren %20 değer kaybetmiş</strong> olması gerekir.</li>
+                                    <li><strong>Acı ve Panik:</strong> Boğa piyasalarına kıyasla zaman olarak <strong>çok daha kısa sürer</strong>, ancak getirdiği ani yıkımlar sebebiyle yatırımcılara çok daha fazla <strong>acı ve panik</strong> verir.</li>
+                                </ul>
+                                <hr style="border-color: rgba(231, 111, 81, 0.1); margin: 1.5rem 0 1rem; border-style: solid;">
+                                <strong style="color: #e76f51; font-size: 0.95rem;">Dow Teorisi'ne Göre Çöküşün 3 Aşaması:</strong>
+                                <ol style="margin-top: 0.5rem; padding-left: 1.2rem; font-size: 0.85rem;">
+                                    <li style="margin-bottom: 0.75rem;"><strong>1. Aşama (Dağıtım/Elden Çıkarma):</strong> Boğa piyasasının en coşkulu son dönemine rastlar. Uzman ve akıllı yatırımcılar yaklaşan tehlikeyi sezip ellerindeki malları yavaşça <strong>boşaltmaya (dağıtmaya)</strong> başlar.</li>
+                                    <li style="margin-bottom: 0.75rem;"><strong>2. Aşama (Panik/Hareket):</strong> Alıcıların kaybolduğu, satıcıların aniden acele ettiği evredir. Düşüş dikey bir hal alır. Devamında uzun süreli yatay süreç veya sahte sıçrayışlar izlenebilir.</li>
+                                    <li><strong>3. Aşama (Aşırılık):</strong> Fiyatların "yerin dibini" gördüğü, panikleyen yatırımcının zararına satış yaptığı evredir. Tüm kötü haberler sindirilince düşüş durur ve uyanık profesyonellerin tekrar alıma geçmesiyle döngü kırılır.</li>
+                                </ol>
+                            </div>
+                            <div class="concept-box" style="border-color: rgba(46, 196, 182, 0.3); background: rgba(46, 196, 182, 0.05);">
+                                <strong style="color: #2ec4b6;">📈 Boğa Piyasası (Bull Market)</strong>
+                                <p>Adını, boğaların boynuzlarıyla avlarını "aşağıdan yukarı doğru kaldırması" hareketinden alır. Piyasada yükselişin, iyimserliğin ve fiyatların artmaya devam edeceği inancının tam olduğu coşkulu bir dönemdir.</p>
+                                <ul style="margin-top: 0.5rem;">
+                                    <li><strong>%20 Kuralı:</strong> Teknik olarak bir yükselişin resmen "Boğa Piyasası" sayılabilmesi için fiyatların <strong>en son gördüğü dip seviyesinden itibaren %20 değer kazanmış</strong> olması kuralına bakılır.</li>
+                                    <li><strong>Tarihsel Üstünlük:</strong> Ayı piyasalarına göre <strong>çok daha uzun ve vefalı bir süreçtir.</strong> Tarihsel verilere göre piyasaların yaklaşık <strong>%78'lik kısmında</strong> iyimserliğin ve boğa piyasası hükümlerinin sürdüğü görülür.</li>
+                                </ul>
+                                <hr style="border-color: rgba(46, 196, 182, 0.1); margin: 1.5rem 0 1rem; border-style: solid;">
+                                <strong style="color: #2ec4b6; font-size: 0.95rem;">Dow Teorisi'ne Göre Yükselişin 3 Aşaması:</strong>
+                                <ol style="margin-top: 0.5rem; padding-left: 1.2rem; font-size: 0.85rem;">
+                                    <li style="margin-bottom: 0.75rem;"><strong>1. Aşama (Toplama/Birikim):</strong> Durgunluk evresidir. Şirket raporları hala kötüdür ve piyasaya ilgi yoktur. Fakat değişimi sezen "akıllı yatırımcı", umudu kırık insanlardan varlıkları değerinin çok altında <strong>toplamaya başlar.</strong></li>
+                                    <li style="margin-bottom: 0.75rem;"><strong>2. Aşama (Hareketlilik):</strong> Ekonomik verilerin güzelleştiği, işlemlerin iştahla arttığı ana periyottur. Bu dönem uzmanların ve <strong>teknik analistin en çok kâr yazdığı</strong> yükseliş evresidir.</li>
+                                    <li><strong>3. Aşama (Aşırılık):</strong> Halkın treni kaçırmamak için sıraya girdiği, işlem hacminin patladığı aşırı iyimser (FOMO) son evredir. Başta malları toplayan "akıllı para", bu noktada kâr realizasyonu yaparak elindeki hisseleri tecrübesiz alıcılara satar. Değersiz hisseler bile artar ancak sonu hızlı gelir.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>7. PD/DD ve F/K Oranları Nelerdir Ne Anlama Gelir?</h3>
+                        <img src="Hisse Senedi Değerleme Rehberi İnfografiği.png" alt="PD/DD ve F/K Oranları Rehberi" class="section-image" style="margin-top: 0;">
+                        <div class="candle-patterns" style="grid-template-columns: 1fr;">
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(16, 185, 129, 0.3);">
+                                <h4 style="color: #10b981;">📊 PD/DD (Piyasa Değeri / Defter Değeri) Oranı</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;"><strong>Piyasa Değeri,</strong> bir hissenin borsada o anda alınıp satıldığı güncel fiyattır. <strong>Defter Değeri</strong> ise, şirketin bilançosundaki özsermayesinin toplam hisse sayısına bölünmesiyle (muhasebesel iç değeri) bulunur.</li>
+                                    <li style="margin-bottom: 0.5rem;">Bu iki değerin birbirine bölünmesiyle elde edilen katsayının <strong>1'den küçük olması</strong> hissenin <strong>ucuz (iskontolu)</strong> olduğuna; <strong>1'den büyük olması</strong> ise hissenin ederinden daha <strong>pahalı (primli)</strong> olduğuna işaret eder.</li>
+                                    <li>Ancak <strong>Önemli Kural:</strong> Bu katsayı tek başına yeterli bir karar kriteri olamaz. Mutlaka aynı sektörde faaliyet gösteren diğer şirketlerin (sektör ortalaması) katsayıları ile kıyaslanarak analiz edilmelidir.</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="pattern-box" style="border-color: rgba(76, 201, 240, 0.3);">
+                                <h4 style="color: #4cc9f0;">💰 F/K (Fiyat Kazanç) Oranı</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Bir hisse senedinin piyasa (borsa) fiyatının, hisse başına elde edilen net kâr rakamına bölünmesiyle elde edilen en popüler temel analiz katsayısıdır.</li>
+                                    <li style="margin-bottom: 0.5rem;">Bu oran en basit tabiriyle, şirket hissesinin ödediğiniz parayı <strong>kendisini kaç yılda amorti edeceğini</strong> gösterir.</li>
+                                    <li style="margin-bottom: 0.5rem;"><strong>Örneğin:</strong> Fiyatı 10 lira, hisse başına kârı ise 2 lira olan bir hissenin <strong>F/K katsayısı 5'tir</strong>. Bu, hissenin mevcut kârlılıkla kendini yatırdığınız parayı <strong>5 yılda amorti edeceği</strong> şeklinde yorumlanır.</li>
+                                    <li style="margin-bottom: 0.5rem;">Ayrıca bu katsayı, o şirketten <strong>1 lira kazanabilmek için</strong> şirkete kaç lira yatırım yapmanız/bağlamanız gerektiğini gösterir. Oran ne kadar <strong>küçükse</strong> (amorti süresi kısalacağından) yatırımcı için her zaman <strong>daha çok tercih edilir</strong>.</li>
+                                    <li><strong>Altın Kural:</strong> F/K oranı, PD/DD oranı ile <strong>birlikte</strong> kullanıldığında çok daha mantıklı ve rasyonel sonuçlar verir.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>8. Hisse Senetlerinde Bedelli ve Bedelsiz Sermaye Artırımı Ne Demek?</h3>
+                        <img src="Hisse Senetlerinde Sermaye Artırımı Rehberi.png" alt="Sermaye Artırımı Rehberi" class="section-image" style="margin-top: 0;">
+                        <div class="candle-patterns" style="grid-template-columns: 1fr;">
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(247, 37, 133, 0.3);">
+                                <h4 style="color: #f72585;">🎁 Bedelsiz Sermaye Artırımı (Bedelsiz Hisse Senedi)</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Şirketin halihazırda bulunan hissedarlarına <strong>yeni hisse senedi dağıtarak</strong> yaptığı sermaye artırımı türüdür.</li>
+                                    <li style="margin-bottom: 0.5rem;">Vergi avantajı sağladığı için şirketler tarafından sıklıkla tercih edilebilir.</li>
+                                    <li style="margin-bottom: 0.5rem;">Bu işlem sonucunda şirketin toplam piyasa değeri <strong>kesinlikle değişmez</strong> (Piyasa algısı dışında şirket ne büyür ne küçülür).</li>
+                                    <li><strong>Anlaşılır Bir Örnek:</strong> Elinde fiyatı 6 lira olan 20 lot (adet) hissesi bulunan bir yatırımcı, <strong>%200 bedelsiz</strong> sermaye artırımında <strong>hiçbir para ödemeden</strong> cebine 40 hisse daha koyar ve toplam 60 hissesi olur. Ancak hisse fiyatı otomatik olarak 2 liraya düşeceği için, cüzdanındaki toplam yatırım tutarı (120 lira) <strong>değişmeden aynı kalacaktır.</strong> Sadece elindeki dilimlerin sayısı artar.</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="pattern-box" style="border-color: rgba(46, 196, 182, 0.3);">
+                                <h4 style="color: #2ec4b6;">💰 Bedelli Sermaye Artırımı (Bedelli Hisse Senedi)</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Şirketlerin sermaye yapılarını güçlendirmek ve doğan sermaye (para) ihtiyaçlarını karşılamak amacıyla mevcut hissedarlara (sahiplerine) <strong>para karşılığında</strong> verdiği hisse senedidir.</li>
+                                    <li style="margin-bottom: 0.5rem;">İlave hisseleri almak için hissedarın ödeyeceği tutar hissenin güncel borsa fiyatı üzerinden değil, genellikle hisse senedinin <strong>nominal değeri (genellikle 1 Lira)</strong> üzerinden yapılır.</li>
+                                    <li style="margin-bottom: 0.5rem;">Halka "şirketin paraya ihtiyacı var" mesajı verdiği için ilk bakışta yatırımcıda psikolojik bir düşüş tedirginliği ve kötü algı yaratsa da; aslında şirketin kasasına <strong>taze para gireceği ve sermayesi güçleneceği için</strong> uzun vadede olumlu bir durumdur.</li>
+                                    <li><strong>Anlaşılır Bir Örnek:</strong> Elinde 4 liradan alınmış 200 adet hisse bulunan bir yatırımcı, borçsuz ve dertsiz dururken <strong>%100 bedelli</strong> sermaye artırımı kararı alındığında, elindeki her bir hisse için şirkete "nominal değer olan 1 lirayı" ödeyerek (toplam 200 Lira ilave ödemeyle) bu artırıma katılır. Böylece eline tam 200 yeni hisse daha geçer ve <strong>toplamda 400 adet hissesi olur.</strong> (Düşen yeni borsa fiyatı x 400 adet hisse ile yatırımcının toplam portföyü dengelenir).</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="full-width-article">
+                        <h3>9. Borsa Düşerken Nasıl Para Kazanılır?</h3>
+                        <img src="Borsa düşerken nasıl para kazanılır.png" alt="Düşen Borsada Kazanma Stratejileri" class="section-image" style="margin-top: 0;">
+                        <div class="candle-patterns" style="grid-template-columns: 1fr;">
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(231, 111, 81, 0.3);">
+                                <h4 style="color: #e76f51;">📉 1. Açığa Satış (Short Selling) ile Para Kazanma</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Açığa satış yasağı olmayan dönemlerde, piyasanın yönü tersine döndüğünde (düşüşe geçtiğinde) yatırımcıların hızlı davranarak açığa satış emri ile nasıl para kazanabileceğine olanak tanıyan profesyonel bir yöntemdir.</li>
+                                    <li>Bu sistem; elinizde olmayan hisselerin yüksek fiyattan ödünç alınıp <strong>"satılması"</strong> ve daha sonra fiyatlar düştüğünde daha düşük fiyattan <strong>"geri alınarak" (yerine konulması)</strong> aradaki farktan kâr elde edilmesi prensibine (sat-geri al) dayanır.</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="pattern-box" style="margin-bottom: 1rem; border-color: rgba(252, 163, 17, 0.3);">
+                                <h4 style="color: #fca311;">🛡️ 2. Zarardayken Bile "Sat-Geri Al" Stratejisi</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Hisse senedi maliyet fiyatınızın çok altında (zararda) olsa dahi, fiyatların kısa süreli yükselişlerinde piyasanın yönüyle hareket ederek kazanç sağlayabilir veya maliyetinizi düşürebilirsiniz.</li>
+                                    <li><strong>Örnek Strateji:</strong> Hissenin kuvvetli bir direnç noktasına geldiği ancak hacmin yetersiz kaldığı durumlarda, elinizdeki zararda olan hisselerin bir kısmı satılır. Fiyat o dirençten dönerek daha da aşağı düştüğünde ise tekrar alınarak <strong>yerine konulur</strong> (sat-geri al). Bu sayede aynı parayla daha fazla lot sahibi olmuş ve zararınızı izole etmiş olursunuz.</li>
+                                </ul>
+                            </div>
+
+                            <div class="pattern-box" style="border-color: rgba(46, 196, 182, 0.3);">
+                                <h4 style="color: #2ec4b6;">🌊 3. Dow Teorisine Göre İkincil Trendleri (Dalgaları) Değerlendirme</h4>
+                                <ul style="padding-left: 1.2rem; font-size: 0.95rem; margin-top: 0.5rem;">
+                                    <li style="margin-bottom: 0.5rem;">Dow Teorisi'ne göre ana trendin düşüş yönlü olduğu korkunç bir <strong>"ayı piyasasında"</strong> bile piyasa düz bir çizgi olarak inmez. Arada yaşanacak ikincil trendler düşüş değil, aksine <strong>yükseliş yönlü (tepki)</strong> olacaktır.</li>
+                                    <li>Doğru ve keskin teknik analizler yapılarak düşen piyasalardaki bu "ikincil dalgaların" başlangıç sinyallerinde (destekten sektiğinde) <strong>alım yapılabilir.</strong> Piyasalar ana düşüş trendine yeniden dönmeden önce (dirençlere geldiğinde) bu hisseler <strong>satılarak rahatlıkla kâr elde edilebilir.</strong></li>
+                                </ul>
+                            </div>
+                            
+                            <div class="pattern-box full-width" style="grid-column: 1 / -1; border-color: rgba(181, 23, 158, 0.3); background: rgba(181, 23, 158, 0.05); margin-top: 1rem;">
+                                <h4 style="color: #b5179e;">🧠 Psikoloji ve Altın Kural</h4>
+                                <p style="margin-top: 0.5rem; font-size: 0.95rem; line-height: 1.6;">Tüm bu yöntemlerin layıkıyla uygulanabilmesi için yatırımcının çok güçlü bir <strong>"Psikoloji"</strong> inşasına ihtiyacı vardır. Düşen piyasada karamsarlığa kapılmadan oyunu kurallarına göre oynamak, bir robot gibi yeri geldiğinde zarar kes (stop-loss) uygulayabilmek, duygusuzca tepki ticareti yapmak bu zorlu süreçte hayatta kalmanın en önemli sırrıdır.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+        </main>
+        
+        <footer class="disclaimer">
+            ⚠️ <strong>Yasal Uyarı:</strong> Bu içerik yalnızca eğitim ve bilgilendirme amaçlıdır. Yatırım tavsiyesi niteliği taşımaz. Herhangi bir finansal karar almadan önce lisanslı bir yatırım danışmanına başvurunuz.
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
